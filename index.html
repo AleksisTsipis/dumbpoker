@@ -444,25 +444,24 @@
             box-shadow: 0 12px 24px rgba(0,0,0,0.55), 0 0 14px var(--accent-glow);
             z-index: 5;
         }
-        .card.hand-card.can-capture {
-            box-shadow: 0 0 0 2.5px #fbbf24, 0 8px 18px rgba(251, 191, 36, 0.35);
+        @keyframes cardSlamIn {
+            0% { opacity: 0.25; transform: translateY(115px) scale(1.26) rotate(-12deg); box-shadow: 0 22px 40px rgba(0,0,0,0.65); }
+            65% { opacity: 1; transform: translateY(-6px) scale(1.05) rotate(2deg); }
+            100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
         }
-        .capture-tag {
-            position: absolute;
-            top: -9px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: #111;
-            font-size: 9px;
-            font-weight: 900;
-            padding: 2px 6px;
-            border-radius: 999px;
-            letter-spacing: 0.4px;
-            white-space: nowrap;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-            pointer-events: none;
+        @keyframes cardDealSlide {
+            0% { opacity: 0; transform: translateY(-110px) translateX(-40px) scale(0.65) rotate(-18deg); }
+            70% { opacity: 1; transform: translateY(4px) scale(1.03) rotate(1deg); }
+            100% { opacity: 1; transform: translateY(0) translateX(0) scale(1) rotate(0deg); }
         }
+        @keyframes cardFlipReveal {
+            0% { opacity: 0.4; transform: perspective(600px) rotateY(90deg) translateY(-20px) scale(1.14); }
+            60% { opacity: 1; transform: perspective(600px) rotateY(-8deg) translateY(0) scale(1.03); }
+            100% { opacity: 1; transform: perspective(600px) rotateY(0deg) translateY(0) scale(1); }
+        }
+        .card.anim-slam { animation: cardSlamIn 0.38s cubic-bezier(0.22, 1.3, 0.36, 1) both; }
+        .card.anim-deal { animation: cardDealSlide 0.4s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+        .card.anim-flip { animation: cardFlipReveal 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) both; }
 
         .card.red { color: #dc2626; }
         .card.black { color: #1e293b; }
@@ -2435,18 +2434,27 @@
         });
         el('player-tracker-poker').innerHTML = trackerHtml;
 
+        if (typeof window._prevPokerState === 'undefined') window._prevPokerState = -1;
+        if (typeof window._prevPokerHandLen === 'undefined') window._prevPokerHandLen = 0;
+        const newlyRevealedStart = window._prevPokerState >= 0 ? window._prevPokerState : 0;
+        const pokerDealtNewHand = (gameState.state === 0 && window._prevPokerState !== 0) || (window._prevPokerHandLen === 0 && me && me.cards.length === 2);
+
         let b1 = '', b2 = '';
         for (let i = 0; i < 5; i++) {
-            let cardHTML = i < gameState.state ? createCardHTML(gameState.board[i]) : createCardHTML(gameState.board[i], true);
+            let flipCls = (i < gameState.state && i >= newlyRevealedStart && window._prevPokerState >= 0) ? 'anim-flip' : '';
+            let cardHTML = i < gameState.state ? createCardHTML(gameState.board[i], false, flipCls) : createCardHTML(gameState.board[i], true);
             if (i < 3) b1 += cardHTML;
             else b2 += cardHTML;
         }
         el('board-group-1').innerHTML = b1;
         el('board-group-2').innerHTML = b2;
+        window._prevPokerState = gameState.state;
 
         const hintPill = el('poker-hint-pill');
         if (me && me.cards.length === 2) {
-            el('local-hand-poker').innerHTML = createCardHTML(me.cards[0]) + createCardHTML(me.cards[1]);
+            const dealCls = pokerDealtNewHand ? 'anim-deal' : '';
+            el('local-hand-poker').innerHTML = createCardHTML(me.cards[0], false, dealCls) + createCardHTML(me.cards[1], false, dealCls);
+            window._prevPokerHandLen = 2;
             if (hintPill) {
                 const visibleBoard = gameState.board.slice(0, gameState.state);
                 let matchCount = 0;
@@ -2490,12 +2498,10 @@
         }
     }
 
-    function createCardHTML(card, hidden = false, extraClass = '', badgeText = '') {
+    function createCardHTML(card, hidden = false, extraClass = '') {
         if (!card) return '';
         if (hidden) return `<div class="card hidden ${extraClass}"><span></span></div>`;
-        const badgeHtml = badgeText ? `<div class="capture-tag">${badgeText}</div>` : '';
         return `<div class="card ${card.color} ${extraClass}">
-            ${badgeHtml}
             <span class="corner-index">${card.value}</span>
             <span class="center-pip">${card.value}<br>${card.suit}</span>
             <span class="corner-index-bottom">${card.value}</span>
@@ -2808,6 +2814,10 @@
         const cardW = isMobile ? 58 : 75;
         const step = isMobile ? 20 : 25;
 
+        if (typeof window._prevXingStackLen === 'undefined') window._prevXingStackLen = 0;
+        if (typeof window._prevXingHandLen === 'undefined') window._prevXingHandLen = 0;
+        const stackGrew = gameState.boardStack.length > window._prevXingStackLen;
+
         if (visibleCards.length === 0) {
             stackEl.style.width = cardW + 'px';
             stackHTML = `<div style="width:${cardW}px;height:${isMobile ? 88 : 110}px;border:2px dashed rgba(255,255,255,0.22);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);font-weight:700;">EMPTY</div>`;
@@ -2816,9 +2826,10 @@
             visibleCards.forEach((c, idx) => {
                 let leftOffset = idx * step;
                 let isTop = (idx === visibleCards.length - 1);
+                let animCls = (isTop && stackGrew) ? 'anim-slam' : '';
                 let displayStyle = isTop ? `left: ${leftOffset}px; z-index: ${idx};` : `left: ${leftOffset}px; z-index: ${idx}; filter: brightness(0.84);`;
 
-                stackHTML += `<div class="card ${c.color} stack-card" style="${displayStyle}">
+                stackHTML += `<div class="card ${c.color} stack-card ${animCls}" style="${displayStyle}">
                     <span class="corner-index">${c.value}</span>
                     <span class="center-pip">${c.value}<br>${c.suit}</span>
                     <span class="corner-index-bottom">${c.value}</span>
@@ -2826,38 +2837,29 @@
             });
         }
         stackEl.innerHTML = stackHTML;
+        window._prevXingStackLen = gameState.boardStack.length;
 
         let myTurn = gameState.players[gameState.turnIndex]?.id === myId && !gameState.gameOver;
         let localArea = el('local-area-xing');
         if (myTurn) localArea.classList.add('my-turn');
         else localArea.classList.remove('my-turn');
 
-        const topCard = gameState.boardStack.length > 0 ? gameState.boardStack[gameState.boardStack.length - 1] : null;
-
         if (me) {
+            const dealtNewXingHand = (window._prevXingHandLen === 0 && me.cards.length > 0);
             let handHTML = '';
             me.cards.forEach((c, i) => {
                 let clickAttr = myTurn ? `onclick="xingSendAction('playCard', ${i})"` : '';
                 let playableCls = myTurn ? 'playable' : '';
-                let badge = '';
-                let captureCls = '';
-                if (myTurn && topCard) {
-                    if (c.value === topCard.value && gameState.boardStack.length === 1) {
-                        badge = c.value === 'J' ? 'JACK XING!' : 'XING!';
-                        captureCls = 'can-capture';
-                    } else if (c.value === topCard.value || c.value === 'J') {
-                        badge = 'CAPTURE';
-                        captureCls = 'can-capture';
-                    }
-                }
-                handHTML += `<div class="card ${c.color} hand-card ${playableCls} ${captureCls}" ${clickAttr}>
-                    ${badge ? `<div class="capture-tag">${badge}</div>` : ''}
+                let dealCls = dealtNewXingHand ? 'anim-deal' : '';
+                let delayStyle = dealtNewXingHand ? `style="animation-delay: ${i * 70}ms;"` : '';
+                handHTML += `<div class="card ${c.color} hand-card ${playableCls} ${dealCls}" ${delayStyle} ${clickAttr}>
                     <span class="corner-index">${c.value}</span>
                     <span class="center-pip">${c.value}<br>${c.suit}</span>
                     <span class="corner-index-bottom">${c.value}</span>
                 </div>`;
             });
             el('local-hand-xing').innerHTML = handHTML;
+            window._prevXingHandLen = me.cards.length;
         }
 
         el('turn-status-label-xing').innerText = gameState.gameOver
