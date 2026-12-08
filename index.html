@@ -5,96 +5,312 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dumb Cards - Multiplayer</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
             --felt: #1a432b;
             --felt-1: #235c3a;
             --felt-2: #0d2215;
             --gold: #d4af37;
+            --gold-bright: #f5d76e;
             --dark: #111;
+            --glass: rgba(10, 14, 18, 0.74);
+            --glass-border: rgba(255, 255, 255, 0.14);
+            --text-main: #ffffff;
+            --text-muted: #b0bec5;
+            --accent-glow: rgba(212, 175, 55, 0.45);
         }
-        body.theme-green { --felt: #1a432b; --felt-1: #235c3a; --felt-2: #0d2215; }
-        body.theme-blue { --felt: #0d2f4f; --felt-1: #1a4a75; --felt-2: #06182c; }
-        body.theme-beige { --felt: #8c7355; --felt-1: #a38968; --felt-2: #594732; }
-        body.theme-dark { --felt: #1f1f1f; --felt-1: #333333; --felt-2: #0f0f0f; }
-        body.theme-purple { --felt: #3b1c4a; --felt-1: #56296d; --felt-2: #200e29; }
-        body.theme-crimson { --felt: #4a1c1c; --felt-1: #6d2929; --felt-2: #290e0e; }
-        body.theme-teal { --felt: #004d40; --felt-1: #00695c; --felt-2: #00251a; }
-        body.theme-orange { --felt: #a83f02; --felt-1: #c94b02; --felt-2: #5e2300; }
+
+        body.theme-green { --felt: #1a432b; --felt-1: #24613d; --felt-2: #0a1c11; }
+        body.theme-blue { --felt: #0d2f4f; --felt-1: #1a4f80; --felt-2: #051526; }
+        body.theme-beige { --felt: #8c7355; --felt-1: #a88d6b; --felt-2: #4f3e2a; }
+        body.theme-dark { --felt: #1a1a1d; --felt-1: #2e2e34; --felt-2: #0a0a0c; }
+        body.theme-purple { --felt: #3b1c4a; --felt-1: #5a2a73; --felt-2: #1c0b24; }
+        body.theme-crimson { --felt: #4a1c1c; --felt-1: #732929; --felt-2: #240a0a; }
+        body.theme-teal { --felt: #004d40; --felt-1: #00705e; --felt-2: #00211a; }
+        body.theme-orange { --felt: #a83f02; --felt-1: #cf4e04; --felt-2: #541f00; }
 
         /* --- WHITE & BLUE THEME OVERRIDES --- */
         body.theme-whitewhite {
-            --felt: #ffffff;
-            --felt-1: #f4f7f9;
-            --felt-2: #d9e2ec;
-            --gold: #0044cc; /* Override gold to Royal Blue */
-            color: #001f4d; /* Dark navy text */
+            --felt: #f0f4f8;
+            --felt-1: #ffffff;
+            --felt-2: #d3e0ee;
+            --gold: #0044cc;
+            --gold-bright: #2563eb;
+            --glass: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(0, 68, 204, 0.22);
+            --text-main: #001f4d;
+            --text-muted: #3b5998;
+            --accent-glow: rgba(0, 68, 204, 0.3);
+            color: #001f4d;
         }
         body.theme-whitewhite h1 { color: var(--gold); text-shadow: none; }
-        body.theme-whitewhite .screen { background: rgba(255, 255, 255, 0.97); color: #001f4d; }
+        body.theme-whitewhite .screen { background: rgba(240, 245, 252, 0.95); color: #001f4d; }
+        body.theme-whitewhite .glass-card { background: rgba(255, 255, 255, 0.96); border-color: rgba(0, 68, 204, 0.25); box-shadow: 0 20px 50px rgba(0, 40, 120, 0.15); }
         body.theme-whitewhite .screen p { color: #0044cc !important; }
-        body.theme-whitewhite .screen input, 
+        body.theme-whitewhite .screen input,
         body.theme-whitewhite .screen select { background: #ffffff; color: #001f4d; border: 2px solid #0044cc; }
         body.theme-whitewhite .screen button,
         body.theme-whitewhite .dice-btn { background: #0044cc; color: white; }
-        body.theme-whitewhite .message { background: #0044cc; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-        body.theme-whitewhite .player-badge { background: rgba(255, 255, 255, 0.9); border: 2px solid #a6c1ee; color: #001f4d; }
-        body.theme-whitewhite .player-badge.active { border-color: #0044cc; box-shadow: 0 0 12px rgba(0, 68, 204, 0.4); background: rgba(0, 68, 204, 0.08); }
+        body.theme-whitewhite .message { background: #0044cc; color: white; box-shadow: 0 4px 12px rgba(0,68,204,0.25); }
+        body.theme-whitewhite .player-badge { background: rgba(255, 255, 255, 0.92); border: 2px solid #a6c1ee; color: #001f4d; box-shadow: 0 4px 12px rgba(0, 40, 120, 0.08); }
+        body.theme-whitewhite .player-badge.active { border-color: #0044cc; box-shadow: 0 0 18px rgba(0, 68, 204, 0.35); background: rgba(0, 68, 204, 0.08); }
         body.theme-whitewhite .p-name { color: #001f4d; }
         body.theme-whitewhite .p-bank { color: #008800; }
-        body.theme-whitewhite .p-bet { color: #555; }
+        body.theme-whitewhite .p-bet { color: #475569; }
         body.theme-whitewhite .p-stats { color: #0044cc; }
-        body.theme-whitewhite .board-container { background: rgba(255, 255, 255, 0.7); border: 2px solid #0044cc; box-shadow: 0 4px 15px rgba(0, 68, 204, 0.15); }
-        body.theme-whitewhite .local-player-area { background: rgba(255, 255, 255, 0.9); border: 2px solid #0044cc; color: #001f4d; box-shadow: 0 4px 15px rgba(0, 68, 204, 0.15); }
+        body.theme-whitewhite .p-sub { color: #475569 !important; }
+        body.theme-whitewhite .board-container { background: rgba(255, 255, 255, 0.8); border: 2px solid #0044cc; box-shadow: 0 8px 30px rgba(0, 68, 204, 0.15), inset 0 0 20px rgba(0, 68, 204, 0.05); }
+        body.theme-whitewhite .local-player-area { background: rgba(255, 255, 255, 0.94); border: 2px solid #0044cc; color: #001f4d; box-shadow: 0 8px 25px rgba(0, 68, 204, 0.14); }
         body.theme-whitewhite .section-label { color: #0044cc; }
-        body.theme-whitewhite .pot { color: #0044cc; text-shadow: none; }
+        body.theme-whitewhite .pot { color: #0044cc; text-shadow: none; background: rgba(0, 68, 204, 0.08); border-color: rgba(0, 68, 204, 0.25); }
         body.theme-whitewhite .music-btn { background: white; border: 2px solid #0044cc; color: #0044cc; }
         body.theme-whitewhite .music-btn:hover { background: #0044cc; color: white; }
-        body.theme-whitewhite .dice-overlay { background: rgba(255, 255, 255, 0.95); }
+        body.theme-whitewhite .dice-overlay { background: rgba(245, 248, 255, 0.96); }
         body.theme-whitewhite .dice-overlay h2,
         body.theme-whitewhite .dice-overlay p { color: #0044cc !important; }
         body.theme-whitewhite .dice-box h3 { color: #0044cc !important; }
-        body.theme-whitewhite #lobby-player-list li { border-bottom: 1px solid rgba(0, 68, 204, 0.2); }
+        body.theme-whitewhite #lobby-player-list li { border-bottom: 1px solid rgba(0, 68, 204, 0.15); }
+        body.theme-whitewhite .xing-meta-pill { background: rgba(0, 68, 204, 0.1); color: #0044cc; border-color: rgba(0, 68, 204, 0.25); }
+        body.theme-whitewhite .modal-card { background: #ffffff; color: #001f4d; border-color: #0044cc; }
+        body.theme-whitewhite .toast { background: #0044cc; color: #ffffff; }
+        body.theme-whitewhite .ambient-orb { opacity: 0.12; }
+        body.theme-whitewhite .chat-drawer { background: rgba(255,255,255,0.96); border-color: #0044cc; color: #001f4d; }
+        body.theme-whitewhite .chat-input-row input { background: #f1f5f9; color: #001f4d; border-color: #0044cc; }
         /* ------------------------------------ */
+
+        * { box-sizing: border-box; }
 
         body {
             background-color: var(--felt);
-            background-image: radial-gradient(circle, var(--felt-1) 0%, var(--felt-2) 100%);
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image:
+                radial-gradient(ellipse at 50% 45%, var(--felt-1) 0%, var(--felt) 55%, var(--felt-2) 100%);
+            color: var(--text-main);
+            font-family: 'Outfit', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
-            padding: 10px;
+            padding: 10px 14px 16px 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            transition: background 0.5s ease, color 0.3s ease;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
             overflow: hidden;
-            box-sizing: border-box;
-            transition: background 0.5s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.16;
+            animation: floatOrb 14s ease-in-out infinite alternate;
+        }
+        .orb-1 { width: 320px; height: 320px; background: var(--gold); top: -80px; left: -60px; }
+        .orb-2 { width: 280px; height: 280px; background: #38bdf8; bottom: -80px; right: -60px; animation-delay: -5s; }
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 30px) scale(1.12); }
         }
 
-        h1 { margin: 15px 0 5px 0; color: var(--gold); text-transform: uppercase; letter-spacing: 2px; font-size: 22px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);}
-        
-        /* --- SCREENS --- */
+        h1 {
+            margin: 38px 0 6px 0;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 23px;
+            font-weight: 900;
+            text-shadow: 0 3px 10px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* --- SCREENS (SETUP & LOBBY) --- */
         .screen {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.95); z-index: 20;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 20px; box-sizing: border-box; text-align: center;
-        }
-        .screen input, .screen select { font-size: 18px; padding: 10px; margin: 8px; border-radius: 5px; border: 1px solid #444; background: #222; color: white; width: 240px; text-align: center;}
-        .screen button { background: var(--gold); color: black; font-size: 16px; padding: 10px 25px; margin: 8px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-transform: uppercase;}
-        .screen button:hover { opacity: 0.9; transform: translateY(-2px); }
-
-        .table-section {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 12, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            z-index: 30;
             display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            overflow-y: auto;
+            animation: fadeInScreen 0.3s ease;
+        }
+        @keyframes fadeInScreen {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .glass-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+            padding: 24px 28px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+            position: relative;
+        }
+
+        .brand-logo {
+            font-size: 34px !important;
+            margin: 0 0 2px 0 !important;
+            background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none !important;
+        }
+        body.theme-whitewhite .brand-logo {
+            background: linear-gradient(135deg, #2563eb, #003399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .screen input, .screen select {
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 10px 14px;
+            margin: 5px 0;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.08);
+            color: white;
+            width: 100%;
+            text-align: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        .screen select option { background: #1a1f26; color: white; }
+        body.theme-whitewhite .screen select option { background: #ffffff; color: #001f4d; }
+        .screen input:focus, .screen select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .screen button {
+            background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+            color: #111;
+            font-family: inherit;
+            font-size: 14px;
+            padding: 11px 22px;
+            margin: 6px 0;
+            border: none;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            width: 100%;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+        .screen button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+            filter: brightness(1.06);
+        }
+        .screen button:active:not(:disabled) { transform: translateY(0); }
+        .screen button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .divider-or {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            color: #78909c;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+        .divider-or::before, .divider-or::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(255,255,255,0.12);
+        }
+
+        .setup-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .room-code-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 14px;
+            margin: 6px 0;
+        }
+        #display-room-code {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--gold);
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 4px;
+        }
+        .copy-code-btn {
+            width: auto !important;
+            padding: 5px 10px !important;
+            margin: 0 !important;
+            font-size: 11px !important;
+            border-radius: 8px !important;
+        }
+
+        /* --- TABLE LAYOUT --- */
+        .table-section {
+            display: none;
             flex-direction: column;
             align-items: center;
             width: 100%;
-            max-width: 900px;
+            max-width: 960px;
             flex-grow: 1;
-            justify-content: space-between;
-            display: none;
+            justify-content: space-evenly;
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+            padding-bottom: 12px;
         }
 
         /* --- PLAYER TRACKER --- */
@@ -104,195 +320,598 @@
             justify-content: center;
             gap: 8px;
             width: 100%;
-            margin-bottom: 5px;
         }
         .player-badge {
-            background: rgba(0,0,0,0.4);
-            border: 2px solid rgba(255,255,255,0.1);
-            padding: 6px 12px;
-            border-radius: 8px;
+            background: var(--glass);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255,255,255,0.12);
+            padding: 7px 13px;
+            border-radius: 12px;
             text-align: center;
-            min-width: 90px;
-            transition: 0.3s;
+            min-width: 96px;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+            position: relative;
         }
-        #table-section-xing .player-badge { min-width: 110px; }
-        .player-badge.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(212,175,55,0.5); background: rgba(212,175,55,0.1); transform: translateY(-2px);}
-        .player-badge.folded { opacity: 0.35; filter: grayscale(1); }
-        .p-name { font-weight: bold; font-size: 13px; margin-top: 4px; }
-        .p-bank { font-size: 13px; color: #4caf50; font-weight: bold; margin-bottom: 2px; }
-        .p-bet { font-size: 11px; color: #aaa; margin-bottom: 2px; }
-        .p-stats { font-size: 12px; color: var(--gold); font-weight: bold; margin-bottom: 2px; }
+        #table-section-xing .player-badge { min-width: 116px; }
+        .player-badge.active {
+            border-color: var(--gold);
+            box-shadow: 0 0 20px var(--accent-glow), inset 0 0 12px rgba(212,175,55,0.12);
+            background: rgba(212,175,55,0.14);
+            transform: translateY(-2px);
+            animation: activePulse 1.8s ease-in-out infinite;
+        }
+        @keyframes activePulse {
+            0%, 100% { box-shadow: 0 0 14px var(--accent-glow); }
+            50% { box-shadow: 0 0 24px var(--accent-glow); }
+        }
+        .player-badge.folded { opacity: 0.35; filter: grayscale(0.9); transform: scale(0.96); }
+        .p-name { font-weight: 700; font-size: 13px; margin-top: 3px; white-space: nowrap; }
+        .p-bank { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #4ade80; font-weight: 700; margin-bottom: 2px; }
+        .p-bet { font-size: 11px; color: #cbd5e1; margin-bottom: 2px; }
+        .p-stats { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); font-weight: 700; margin-bottom: 2px; }
 
-        /* --- MINI CARDS FOR OPPONENTS (Dumb Cards) --- */
-        .mini-cards { display: flex; gap: 3px; justify-content: center; margin: 2px 0; }
+        /* --- MINI CARDS FOR OPPONENTS (Poker) --- */
+        .mini-cards { display: flex; gap: 4px; justify-content: center; margin: 3px 0; }
         .mini-card {
-            width: 20px; height: 28px; background: white; border-radius: 3px; font-size: 9px; font-weight: bold;
-            display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+            width: 22px; height: 30px; background: white; border-radius: 4px; font-size: 10px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.45);
         }
         .mini-card.red { color: #d32f2f; }
-        .mini-card.black { color: #212121; }
+        .mini-card.black { color: #1e293b; }
         .mini-card.hidden {
-            background: repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
-            background-color: #b71c1c;
-            border: 1px solid white;
+            background:
+                repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.14) 2px, rgba(255,255,255,0.14) 4px),
+                linear-gradient(135deg, #b71c1c, #7f1d1d);
+            border: 1.5px solid #fff;
             color: transparent;
         }
         .mini-card.folded-card { opacity: 0.4; }
 
-        /* --- CARDS & MIDDLE STACK --- */
+        /* --- BOARD & MIDDLE STACK --- */
         .board-container {
             display: flex;
-            background: rgba(0,0,0,0.3);
-            padding: 12px 20px;
-            border-radius: 60px;
-            border: 2px solid rgba(212, 175, 55, 0.3);
-            margin: 5px 0;
+            flex-wrap: wrap;
+            background: rgba(0, 0, 0, 0.34);
+            backdrop-filter: blur(6px);
+            padding: 14px 24px;
+            border-radius: 40px;
+            border: 2px solid rgba(212, 175, 55, 0.38);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(0, 0, 0, 0.35);
             align-items: center;
             justify-content: center;
+            position: relative;
+            max-width: 100%;
         }
-        #table-section-poker .board-container { gap: 20px; }
-        #table-section-xing .board-container { padding: 15px 30px; min-height: 110px; }
-        .card-group { display: flex; gap: 10px; }
+        #table-section-poker .board-container { gap: 12px 20px; }
+        #table-section-xing .board-container { padding: 16px 32px; min-height: 148px; flex-direction: column; gap: 10px; border-radius: 32px; }
+        .card-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
         .middle-stack {
             position: relative;
-            width: 155px;
             height: 110px;
+            min-width: 75px;
+            margin: 0 auto;
         }
 
+        .xing-meta-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .xing-meta-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #e2e8f0;
+        }
+
+        /* --- ROCK-SOLID PLAYING CARDS --- */
         .card {
             width: 75px;
             height: 110px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            background: #ffffff;
+            border-radius: 9px;
+            box-shadow: 0 5px 14px rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.25);
+            border: 1px solid rgba(0,0,0,0.1);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
-            font-weight: bold;
+            font-size: 24px;
+            font-weight: 800;
             position: relative;
             user-select: none;
+            flex-shrink: 0;
         }
-        .card.stack-card { position: absolute; top: 0; transition: all 0.3s ease; }
-        .card.hand-card { cursor: pointer; transition: transform 0.2s ease; }
-        .card.hand-card:hover { transform: translateY(-6px); }
+        .card.stack-card {
+            position: absolute;
+            top: 0;
+            transition: left 0.25s ease, filter 0.25s ease;
+        }
+        .card.hand-card {
+            cursor: default;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .card.hand-card.playable {
+            cursor: pointer;
+        }
+        .card.hand-card.playable:hover {
+            transform: translateY(-10px) scale(1.04);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.55), 0 0 14px var(--accent-glow);
+            z-index: 5;
+        }
+        .card.hand-card.can-capture {
+            box-shadow: 0 0 0 2.5px #fbbf24, 0 8px 18px rgba(251, 191, 36, 0.35);
+        }
+        .capture-tag {
+            position: absolute;
+            top: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #111;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            pointer-events: none;
+        }
 
-        .card.red { color: #d32f2f; }
-        .card.black { color: #212121; }
+        .card.red { color: #dc2626; }
+        .card.black { color: #1e293b; }
 
-        /* Corner index (top-left value) so the card's rank is always readable
-           even when cards overlap in the middle stack */
         .card .corner-index {
             position: absolute;
-            top: 4px;
+            top: 5px;
             left: 6px;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 800;
             line-height: 1;
+            pointer-events: none;
+        }
+        .card .corner-index-bottom {
+            position: absolute;
+            bottom: 5px;
+            right: 6px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1;
+            transform: rotate(180deg);
+            pointer-events: none;
+        }
+        .card .center-pip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.05;
+            font-size: 24px;
+            pointer-events: none;
+            text-align: center;
         }
 
         .card.hidden {
-            background: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(0,0,0,0.15) 4px, rgba(0,0,0,0.15) 8px),
-                        repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(0,0,0,0.15) 4px, rgba(0,0,0,0.15) 8px);
-            background-color: #b71c1c;
-            border: 4px solid white;
+            background:
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 3px, transparent 3px, transparent 7px),
+                repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 3px, transparent 3px, transparent 7px),
+                linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+            border: 4px solid #ffffff;
             color: transparent;
         }
         .card.hidden span { display: none; }
 
         /* --- POT & MESSAGES --- */
-        .info-panel { text-align: center; }
-        #table-section-poker .info-panel { height: 55px; }
-        #table-section-xing .info-panel { height: 50px; }
-        .pot { font-size: 26px; color: var(--gold); font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .message { font-size: 15px; margin-top: 3px; color: #fff; background: rgba(0,0,0,0.6); border-radius: 15px; display: inline-block;}
-        #table-section-poker .message { padding: 4px 12px; }
-        #table-section-xing .message { padding: 6px 16px; }
+        .info-panel { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .pot {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 21px;
+            color: var(--gold-bright);
+            font-weight: 700;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+            background: rgba(0,0,0,0.42);
+            border: 1px solid rgba(212,175,55,0.35);
+            padding: 4px 18px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .message {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(0,0,0,0.65);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 999px;
+            display: inline-block;
+            padding: 5px 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
 
         /* --- LOCAL PLAYER AREA & BALANCE --- */
         .local-player-area {
             display: flex;
             flex-direction: column;
             align-items: center;
-            background: rgba(0,0,0,0.5);
+            background: var(--glass);
+            backdrop-filter: blur(10px);
             padding: 12px 20px;
-            border-radius: 15px;
-            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 18px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
             width: 100%;
-            max-width: 500px;
-            margin-bottom: 5px;
+            max-width: 540px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
-        .section-label { font-size: 12px; font-weight: bold; color: var(--gold); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;}
-        .p-balance { font-size: 15px; color: #4caf50; font-weight: bold; margin-bottom: 6px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
-        .hand-container { display: flex; gap: 12px; margin-bottom: 5px; }
-        #table-section-xing .hand-container { min-height: 110px; }
+        .local-player-area.my-turn {
+            border-color: var(--gold);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.5), 0 0 22px var(--accent-glow);
+        }
+        .section-label { font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1.2px; }
+        .p-balance { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #4ade80; font-weight: 700; margin-bottom: 6px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .poker-hint-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--gold-bright);
+            background: rgba(212,175,55,0.14);
+            border: 1px solid rgba(212,175,55,0.35);
+            padding: 2px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+        .hand-container { display: flex; gap: 10px; margin-bottom: 6px; min-height: 112px; align-items: center; justify-content: center; flex-wrap: wrap; padding-top: 6px; }
 
-        .controls { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center;}
-        .chip-rack { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;}
+        .controls { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; margin-top: 2px; }
+        .chip-rack { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
         button {
-            padding: 10px 16px; font-size: 13px; font-weight: bold; text-transform: uppercase;
-            border: none; border-radius: 6px; cursor: pointer; color: white;
-            box-shadow: 0 3px 5px rgba(0,0,0,0.3);
+            font-family: inherit;
+            padding: 10px 16px; font-size: 13px; font-weight: 800; text-transform: uppercase;
+            border: none; border-radius: 10px; cursor: pointer; color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+            transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
         }
-        button:disabled { opacity: 0.3; cursor: not-allowed; }
-        
-        .btn-call { background: #1976d2; font-size: 14px; padding: 10px 24px;}
-        .btn-fold { background: #d32f2f; }
-        .btn-deal { background: #2e7d32; font-size: 16px; padding: 12px 30px; display: none; margin-bottom: 5px;}
+        button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+        button:active:not(:disabled) { transform: translateY(1px); }
+        button:disabled { opacity: 0.32; cursor: not-allowed; }
 
-        .chip { border-radius: 30px; padding: 7px 12px; border: 2px dashed rgba(255,255,255,0.3); font-size: 13px; background: #388e3c;}
+        .btn-call { background: linear-gradient(135deg, #2563eb, #1d4ed8); font-size: 14px; padding: 10px 24px; }
+        .btn-fold { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .btn-deal {
+            background: linear-gradient(135deg, #22c55e, #15803d);
+            font-size: 15px;
+            padding: 12px 28px;
+            display: none;
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35);
+        }
 
-        /* --- MUSIC CONTROLS --- */
-        .mute-control { position: fixed; top: 15px; left: 15px; z-index: 100; }
-        .track-control { position: fixed; top: 15px; right: 15px; z-index: 100; }
+        /* Casino Poker Chips */
+        .chip {
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px dashed rgba(255,255,255,0.65);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 0 6px rgba(0,0,0,0.35);
+        }
+        .chip-5 { background: radial-gradient(circle, #ef4444, #b91c1c); }
+        .chip-10 { background: radial-gradient(circle, #3b82f6, #1d4ed8); }
+        .chip-15 { background: radial-gradient(circle, #22c55e, #15803d); }
+        .chip-25 { background: radial-gradient(circle, #334155, #0f172a); border-color: var(--gold); color: var(--gold-bright); }
+        .chip-50 { background: radial-gradient(circle, #a855f7, #6b21a8); border-color: #fde047; }
+
+        /* --- TOP BAR CONTROLS --- */
+        .mute-control { position: fixed; top: 10px; left: 10px; z-index: 100; display: flex; gap: 6px; flex-wrap: wrap; }
+        .track-control { position: fixed; top: 10px; right: 10px; z-index: 100; display: flex; gap: 6px; align-items: center; }
         .music-btn {
-            background: rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
             border: 1px solid var(--gold);
             color: var(--gold);
-            padding: 8px 14px;
-            font-size: 12px;
-            border-radius: 20px;
+            padding: 6px 11px;
+            font-size: 11px;
+            border-radius: 999px;
             cursor: pointer;
             text-transform: uppercase;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
         }
         .music-btn:hover { background: var(--gold); color: black; }
 
+        .quick-theme-select {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 999px;
+            cursor: pointer;
+            outline: none;
+            font-family: inherit;
+        }
+        body.theme-whitewhite .quick-theme-select { background: white; color: #0044cc; border: 2px solid #0044cc; }
+
+        /* --- QUICK REACTIONS & CHAT --- */
+        .reaction-bar {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+        .react-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 14px;
+            box-shadow: none;
+        }
+        .react-btn:hover { background: rgba(255,255,255,0.18); }
+
+        .chat-drawer {
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            width: 280px;
+            max-width: calc(100vw - 28px);
+            background: rgba(12, 16, 22, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--gold);
+            border-radius: 16px;
+            padding: 12px;
+            z-index: 110;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+        }
+        .chat-messages {
+            height: 150px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+            text-align: left;
+            padding-right: 4px;
+        }
+        .chat-msg {
+            background: rgba(255,255,255,0.07);
+            padding: 5px 8px;
+            border-radius: 8px;
+            line-height: 1.35;
+        }
+        .chat-input-row { display: flex; gap: 6px; }
+        .chat-input-row input {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.08);
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            outline: none;
+        }
+        .chat-input-row button {
+            padding: 7px 12px;
+            font-size: 11px;
+            background: var(--gold);
+            color: #111;
+        }
+
+        .floating-emote {
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 150;
+            pointer-events: none;
+            font-size: 22px;
+            font-weight: 800;
+            background: rgba(0,0,0,0.72);
+            border: 1px solid var(--gold);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 999px;
+            animation: floatUpFade 1.8s ease forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+            15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -45px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -70px) scale(0.95); }
+        }
+
         /* --- DICE TIEBREAKER --- */
         .dice-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.95); display: none; flex-direction: column;
-            align-items: center; justify-content: center; z-index: 10;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92);
+            backdrop-filter: blur(12px);
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 40;
+            padding: 20px;
         }
-        .dice-arena { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin: 20px 0;}
+        .dice-arena { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
         .dice-box { text-align: center; }
-        
+
         @keyframes spinDice {
             0% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(180deg) scale(1.1); }
+            50% { transform: rotate(180deg) scale(1.12); }
             100% { transform: rotate(360deg) scale(1); }
         }
-        .dice { font-size: 32px; font-weight: bold; margin: 8px; background: white; width: 75px; height: 75px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: black; box-shadow: 0 0 15px rgba(255,255,255,0.2);}
-        .dice.rolling { animation: spinDice 0.25s infinite linear; color: #888; }
-        .dice-btn { background: var(--gold); color: black; font-size: 20px; padding: 12px 30px;}
+        .dice {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 34px; font-weight: 800; margin: 8px;
+            background: linear-gradient(145deg, #ffffff, #e2e8f0);
+            width: 78px; height: 78px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            color: #111;
+            box-shadow: 0 8px 25px rgba(255,255,255,0.25);
+        }
+        .dice.rolling { animation: spinDice 0.25s infinite linear; color: #64748b; }
+        .dice-btn { background: var(--gold); color: black; font-size: 18px; padding: 12px 30px; }
 
-        @media (max-width: 600px) {
-            .card { width: 60px; height: 90px; font-size: 22px; }
-            .middle-stack { width: 130px; height: 90px; }
-            .board-container { padding: 10px 15px; }
-            .local-player-area { padding: 8px 10px; }
+        /* --- MODALS & TOAST --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.78);
+            backdrop-filter: blur(8px);
+            z-index: 120;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background: #141920;
+            border: 1px solid var(--gold);
+            border-radius: 18px;
+            padding: 22px 24px;
+            max-width: 480px;
+            width: 100%;
+            max-height: 82vh;
+            overflow-y: auto;
+            text-align: left;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+        }
+        .modal-card h2 { margin: 0 0 10px 0; color: var(--gold); font-size: 20px; }
+        .modal-card h3 { margin: 14px 0 6px 0; color: var(--gold-bright); font-size: 14px; text-transform: uppercase; letter-spacing: 0.8px; }
+        .modal-card p, .modal-card li { font-size: 13px; line-height: 1.5; opacity: 0.9; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+        }
+        .stat-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--gold-bright);
+        }
+        .stat-lbl {
+            font-size: 11px;
+            opacity: 0.75;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--gold);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            animation: toastIn 0.25s ease;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .xing-flash-banner {
+            position: fixed;
+            top: 46%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.7);
+            z-index: 90;
+            pointer-events: none;
+            font-size: 32px;
+            font-weight: 900;
+            color: #fde047;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.9), 0 0 30px rgba(250, 204, 21, 0.8);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            white-space: nowrap;
+        }
+        .xing-flash-banner.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 8px; }
+            h1 { font-size: 19px; margin-top: 44px; }
+            .card { width: 58px; height: 88px; font-size: 20px; }
+            .card .center-pip { font-size: 18px; }
+            .card .corner-index, .card .corner-index-bottom { font-size: 11px; }
+            .middle-stack { height: 88px; }
+            .hand-container { min-height: 92px; gap: 7px; }
+            .board-container { padding: 10px 14px; }
+            .local-player-area { padding: 10px 12px; }
+            .chip { width: 42px; height: 42px; font-size: 11px; }
+            .quick-theme-select { display: none; }
         }
     </style>
 </head>
 <body class="theme-green" onclick="initJazzMusic()">
 
-    <!-- Music Controls -->
+    <div class="ambient-bg">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+    </div>
+
+    <!-- Top Utility Controls -->
     <div class="mute-control">
         <button class="music-btn" id="mute-btn" onclick="event.stopPropagation(); toggleMute()">Mute</button>
+        <button class="music-btn" onclick="event.stopPropagation(); toggleRulesModal(true)">? Rules</button>
+        <button class="music-btn" onclick="event.stopPropagation(); toggleStatsModal(true)">Stats</button>
+        <button class="music-btn" id="exit-btn" style="display:none;" onclick="event.stopPropagation(); toggleExitModal(true)">Exit</button>
     </div>
     <div class="track-control">
+        <select class="quick-theme-select" id="quick-theme-select" onchange="event.stopPropagation(); changeThemeLocally(this.value)" title="Switch Table Theme">
+            <option value="theme-green">Green Felt</option>
+            <option value="theme-blue">Ocean Blue</option>
+            <option value="theme-beige">Beach Beige</option>
+            <option value="theme-dark">Midnight Dark</option>
+            <option value="theme-purple">Royal Purple</option>
+            <option value="theme-crimson">Crimson Red</option>
+            <option value="theme-teal">Tropical Teal</option>
+            <option value="theme-orange">Sunset Orange</option>
+            <option value="theme-whitewhite">White & Blue</option>
+        </select>
+        <button class="music-btn" id="chat-toggle-btn" style="display:none;" onclick="event.stopPropagation(); toggleChatDrawer()">Chat</button>
         <button class="music-btn" id="track-btn" onclick="event.stopPropagation(); cycleMusicSource()">MS</button>
     </div>
 
@@ -304,132 +923,147 @@
 
     <!-- Setup / Lobby Screen -->
     <div class="screen" id="setup-screen">
-        <h1 style="font-size: 34px;">Dumb Cards</h1>
-        <p style="color: #aaa; margin-bottom: 15px;">Multi-Device P2P Card Games</p>
-        
-        <input type="text" id="player-name-input" placeholder="Your Name" maxlength="12" value="Player 1">
+        <div class="glass-card">
+            <h1 class="brand-logo">Dumb Cards</h1>
+            <p style="color: var(--text-muted); margin: 2px 0 14px 0; font-size: 13px;">Multi-Device P2P &amp; Solo AI Card Lounge</p>
 
-        <div style="margin-top: 10px;">
-            <label style="font-size: 13px; color: #aaa;">Choose a Game:</label><br>
+            <label class="field-label" for="player-name-input">Your Name</label>
+            <input type="text" id="player-name-input" placeholder="Your Name" maxlength="12" value="Player 1">
+
+            <label class="field-label" for="game-type-select">Choose a Game</label>
             <select id="game-type-select">
-                <option value="xing">Xing</option>
+                <option value="xing">Xing (Capture &amp; Sweep)</option>
                 <option value="poker">Dumb Cards (Poker)</option>
             </select>
-        </div>
-        
-        <div style="margin-top: 15px;">
-            <button onclick="hostGame()">Host New Game</button>
-            <div style="margin: 10px 0; color: #666;">- OR -</div>
-            <input type="text" id="room-code-input" placeholder="Enter Room Code" style="text-transform: uppercase;" maxlength="4">
-            <br>
-            <button onclick="joinGame()" style="background: #1976d2;">Join Game</button>
-        </div>
 
-        <div style="margin: 10px 0; color: #666;">- OR -</div>
+            <button onclick="hostGame()" style="margin-top: 10px;">Host New Game</button>
 
-        <div style="margin-top: 5px; border-top: 1px solid #333; padding-top: 15px; width: 260px;">
-            <p style="color: #aaa; font-size: 13px; margin: 0 0 8px 0;">Play Solo vs Bots</p>
-            <label style="font-size: 13px; color: #aaa;">Bot Difficulty:</label><br>
-            <select id="bot-difficulty-select">
-                <option value="easy">Easy</option>
-                <option value="medium" selected>Medium</option>
-                <option value="hard">Hard (AI)</option>
-            </select>
-            <br>
-            <label style="font-size: 13px; color: #aaa;">Number of Bots:</label><br>
-            <select id="bot-count-select">
-                <option value="1">1</option>
-                <option value="2" selected>2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-            </select>
-            <br>
-            <button onclick="startSoloGame()" style="background: #9c27b0;">Play Solo vs Bots</button>
+            <div class="divider-or">OR JOIN ROOM</div>
+
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="text" id="room-code-input" placeholder="CODE" style="text-transform: uppercase; letter-spacing: 3px; font-family: 'JetBrains Mono', monospace; width: 45%;" maxlength="4">
+                <button onclick="joinGame()" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; width: 55%;">Join Game</button>
+            </div>
+
+            <div class="divider-or">OR PLAY SOLO VS BOTS</div>
+
+            <div class="setup-row">
+                <div>
+                    <label class="field-label" for="bot-difficulty-select">Bot Difficulty</label>
+                    <select id="bot-difficulty-select">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard (AI)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="bot-count-select">Bots</label>
+                    <select id="bot-count-select">
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="startSoloGame()" style="background: linear-gradient(135deg, #a855f7, #7e22ce); color: white; margin-top: 8px;">Play Solo vs Bots</button>
         </div>
     </div>
 
     <!-- Waiting Lobby Screen -->
     <div class="screen" id="lobby-screen" style="display: none;">
-        <h1>Game Lobby</h1>
-        <p>Room Code: <span id="display-room-code" style="color: var(--gold); font-size: 28px; font-weight: bold; letter-spacing: 2px;">----</span></p>
-        <p style="color: #aaa; font-size: 13px;">Game: <span id="display-game-mode" style="color: var(--gold); font-weight: bold;">Xing</span></p>
-        
-        <div id="host-theme-box" style="margin: 10px 0;">
-            <label style="font-size: 13px; color: #aaa;">Table Theme:</label><br>
-            <select id="theme-selector" onchange="changeThemeLocally(this.value)">
-                <option value="theme-green">Classic Green Felt</option>
-                <option value="theme-blue">Ocean Blue Felt</option>
-                <option value="theme-beige">Beach Beige Felt</option>
-                <option value="theme-dark">Midnight Dark Felt</option>
-                <option value="theme-purple">Royal Purple Felt</option>
-                <option value="theme-crimson">Crimson Red Felt</option>
-                <option value="theme-teal">Tropical Teal Felt</option>
-                <option value="theme-orange">Sunset Orange Felt</option>
-                <option value="theme-whitewhite">White with Royal Blue</option>
-            </select>
-        </div>
+        <div class="glass-card">
+            <h1 style="margin-top: 0;">Game Lobby</h1>
+            <div class="room-code-pill">
+                <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">ROOM</span>
+                <span id="display-room-code">----</span>
+                <button class="copy-code-btn" onclick="copyRoomCode()">Copy</button>
+            </div>
+            <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 10px 0;">Game: <span id="display-game-mode" style="color: var(--gold); font-weight: 800;">Xing</span></p>
 
-        <div style="background: rgba(0,0,0,0.05); padding: 12px; border-radius: 8px; width: 280px; margin: 15px 0; border: 1px solid rgba(128,128,128,0.2);">
-            <h3 style="margin-top: 0; font-size: 15px;">Connected Players:</h3>
-            <ul id="lobby-player-list" style="list-style: none; padding: 0; text-align: left; margin: 0; font-size: 14px;"></ul>
-        </div>
+            <div id="host-theme-box" style="margin: 10px 0;">
+                <label class="field-label" for="theme-selector">Table Theme</label>
+                <select id="theme-selector" onchange="changeThemeLocally(this.value)">
+                    <option value="theme-green">Classic Green Felt</option>
+                    <option value="theme-blue">Ocean Blue Felt</option>
+                    <option value="theme-beige">Beach Beige Felt</option>
+                    <option value="theme-dark">Midnight Dark Felt</option>
+                    <option value="theme-purple">Royal Purple Felt</option>
+                    <option value="theme-crimson">Crimson Red Felt</option>
+                    <option value="theme-teal">Tropical Teal Felt</option>
+                    <option value="theme-orange">Sunset Orange Felt</option>
+                    <option value="theme-whitewhite">White with Royal Blue</option>
+                </select>
+            </div>
 
-        <button id="host-start-btn" onclick="hostStartGame()" style="display:none; background: #2e7d32;" disabled>Start Game</button>
-        <p id="guest-waiting-text" style="color: #aaa; font-size: 13px;">Waiting for host to start...</p>
+            <div style="background: rgba(0,0,0,0.18); padding: 12px 14px; border-radius: 12px; margin: 12px 0; border: 1px solid rgba(128,128,128,0.22);">
+                <h3 style="margin: 0 0 8px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold);">Connected Players</h3>
+                <ul id="lobby-player-list" style="list-style: none; padding: 0; text-align: left; margin: 0; font-size: 14px;"></ul>
+            </div>
+
+            <button id="host-start-btn" onclick="hostStartGame()" style="display:none; background: linear-gradient(135deg, #22c55e, #15803d); color: white;" disabled>Start Game</button>
+            <p id="guest-waiting-text" style="color: var(--text-muted); font-size: 13px;">Waiting for host to start...</p>
+        </div>
     </div>
 
     <h1 id="game-title">Dumb Cards</h1>
 
     <!-- ===================== DUMB CARDS (POKER) TABLE ===================== -->
     <div class="table-section" id="table-section-poker">
-        <!-- Player Trackers -->
         <div class="player-tracker" id="player-tracker-poker"></div>
 
-        <!-- Community Board -->
         <div class="board-container">
             <div class="card-group" id="board-group-1"></div>
             <div class="card-group" id="board-group-2"></div>
         </div>
 
         <div class="info-panel">
-            <div class="pot">Pot: $<span id="pot-amount">0</span></div>
+            <div class="pot">🪙 Pot: $<span id="pot-amount">0</span></div>
             <div class="message" id="message-poker">Game starting...</div>
         </div>
 
-        <!-- Local Area -->
-        <div class="local-player-area">
+        <div class="local-player-area" id="local-area-poker">
             <div class="section-label" id="turn-status-label-poker">Your Pocket Cards</div>
             <div class="p-balance" id="local-balance">Balance: $130</div>
+            <div class="poker-hint-pill" id="poker-hint-pill" style="display:none;"></div>
             <div class="hand-container" id="local-hand-poker"></div>
 
             <div class="controls" id="action-controls" style="display:none;">
-                <div style="display: flex; gap: 10px; margin-bottom: 6px;">
+                <div style="display: flex; gap: 10px; margin-bottom: 4px;">
                     <button class="btn-call" id="btn-call" onclick="pokerSendAction('call')">Match</button>
                     <button class="btn-fold" id="btn-fold" onclick="pokerSendAction('fold')">Fold</button>
                 </div>
                 <div class="chip-rack" id="action-rack">
-                    <button class="chip" onclick="pokerSendAction('raise', 5)">$5</button>
-                    <button class="chip" onclick="pokerSendAction('raise', 10)">$10</button>
-                    <button class="chip" onclick="pokerSendAction('raise', 15)">$15</button>
-                    <button class="chip" onclick="pokerSendAction('raise', 25)">$25</button>
-                    <button class="chip" onclick="pokerSendAction('raise', 50)">$50</button>
+                    <button class="chip chip-5" onclick="pokerSendAction('raise', 5)">$5</button>
+                    <button class="chip chip-10" onclick="pokerSendAction('raise', 10)">$10</button>
+                    <button class="chip chip-15" onclick="pokerSendAction('raise', 15)">$15</button>
+                    <button class="chip chip-25" onclick="pokerSendAction('raise', 25)">$25</button>
+                    <button class="chip chip-50" onclick="pokerSendAction('raise', 50)">$50</button>
                 </div>
             </div>
         </div>
-        
+
+        <div class="reaction-bar">
+            <button class="react-btn" onclick="sendReaction('🔥')">🔥</button>
+            <button class="react-btn" onclick="sendReaction('😂')">😂</button>
+            <button class="react-btn" onclick="sendReaction('💀')">💀</button>
+            <button class="react-btn" onclick="sendReaction('👏')">👏</button>
+            <button class="react-btn" onclick="sendReaction('👀')">👀</button>
+        </div>
+
         <button class="btn-deal" id="btn-deal-poker" onclick="hostNextRound()">Deal Next Round</button>
     </div>
 
     <!-- ===================== XING TABLE ===================== -->
     <div class="table-section" id="table-section-xing">
-        <!-- Player Trackers -->
         <div class="player-tracker" id="player-tracker-xing"></div>
 
-        <!-- Middle Stack Container -->
         <div class="board-container">
-            <div class="middle-stack" id="middle-stack">
-                <!-- Stack cards rendered here -->
+            <div class="middle-stack" id="middle-stack"></div>
+            <div class="xing-meta-row">
+                <span class="xing-meta-pill" id="xing-pile-count">Pile: 0</span>
+                <span class="xing-meta-pill" id="xing-deck-count">Deck: 52</span>
             </div>
         </div>
 
@@ -437,39 +1071,286 @@
             <div class="message" id="message-xing">Game starting...</div>
         </div>
 
-        <!-- Local Area -->
-        <div class="local-player-area">
+        <div class="local-player-area" id="local-area-xing">
             <div class="section-label" id="turn-status-label-xing">Your Hand</div>
             <div class="hand-container" id="local-hand-xing"></div>
         </div>
-        
+
+        <div class="reaction-bar">
+            <button class="react-btn" onclick="sendReaction('🔥')">🔥</button>
+            <button class="react-btn" onclick="sendReaction('😂')">😂</button>
+            <button class="react-btn" onclick="sendReaction('💀')">💀</button>
+            <button class="react-btn" onclick="sendReaction('👏')">👏</button>
+            <button class="react-btn" onclick="sendReaction('👀')">👀</button>
+        </div>
+
         <button class="btn-deal" id="btn-deal-xing" onclick="hostDealNextDeck()">Deal Next Deck (First to 50)</button>
+        <button class="btn-deal" id="btn-play-again-xing" onclick="hostPlayAgainXing()" style="background: linear-gradient(135deg, #f59e0b, #d97706);">Play Again (Reset to 0)</button>
+    </div>
+
+    <!-- Chat Drawer -->
+    <div class="chat-drawer" id="chat-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px; color:var(--gold);">Table Chat</strong>
+            <button onclick="toggleChatDrawer()" style="padding:2px 8px; font-size:11px; background:rgba(255,255,255,0.12);">✕</button>
+        </div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Say something..." maxlength="80" onkeydown="if(event.key==='Enter') sendChatMessage()">
+            <button onclick="sendChatMessage()">Send</button>
+        </div>
     </div>
 
     <!-- Dice Roll (Dumb Cards tiebreaker) -->
     <div class="dice-overlay" id="dice-overlay">
-        <h2 style="font-size: 32px; margin-bottom: 0;">SUDDEN DEATH TIE!</h2>
+        <h2 style="font-size: 32px; margin-bottom: 0; color: var(--gold);">SUDDEN DEATH TIE!</h2>
         <p style="margin-top: 4px;">Highest roll takes the pot.</p>
         <div class="dice-arena" id="dice-arena"></div>
         <button class="dice-btn" id="btn-roll" onclick="hostRollDice()" style="display:none;">ROLL DICE</button>
-        <h2 id="dice-result" style="font-size: 22px; text-align: center; height: 25px;"></h2>
+        <h2 id="dice-result" style="font-size: 22px; text-align: center; min-height: 28px;"></h2>
         <button id="btn-close-dice" style="display:none; margin-top:15px; background: white; color: black;" onclick="requestCloseDice()">Collect Pot</button>
     </div>
 
+    <!-- Rules Modal -->
+    <div class="modal-backdrop" id="rules-modal" onclick="toggleRulesModal(false)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <h2>How to Play</h2>
+            <h3>Xing (First to 50 Points)</h3>
+            <ul>
+                <li>Play a card matching the <strong>top card's rank</strong> or play a <strong>Jack (J)</strong> to capture the entire middle pile.</li>
+                <li><strong>Xing (+10 pts):</strong> Capture a 1-card pile with a matching rank (non-Jack).</li>
+                <li><strong>Jack Xing (+30 pts):</strong> Capture a single Jack with another Jack!</li>
+                <li><strong>Most Cards (+5 pts):</strong> Awarded at the end of each deck. Remaining cards go to the last player who captured.</li>
+            </ul>
+            <h3>Dumb Cards (Poker)</h3>
+            <ul>
+                <li>Bet across Pre-Flop, Flop (3), Turn (4), and River (5) using chips ($5–$50), Match, or Fold.</li>
+                <li>Winner is decided by <strong>most rank matches</strong> with the 5 community cards, then highest matched rank, then highest pocket card.</li>
+                <li>Ties trigger a <strong>Sudden Death Dice Roll</strong>! No loans: running out of money sits you out until the deck resets.</li>
+            </ul>
+            <button onclick="toggleRulesModal(false)" style="width: 100%; background: var(--gold); color: #111; margin-top: 10px;">Got It</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div class="modal-backdrop" id="stats-modal" onclick="toggleStatsModal(false)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <h2>Lifetime Stats</h2>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">Total Wins</div></div>
+                <div class="stat-box"><div class="stat-val" id="stat-xings">0</div><div class="stat-lbl">Xings</div></div>
+                <div class="stat-box"><div class="stat-val" id="stat-jack-xings">0</div><div class="stat-lbl">Jack Xings</div></div>
+                <div class="stat-box"><div class="stat-val" id="stat-best-pot">$0</div><div class="stat-lbl">Biggest Pot</div></div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <button onclick="resetStats()" style="flex:1; background:rgba(239,68,68,0.2); border:1px solid #ef4444; color:#fca5a5;">Reset Stats</button>
+                <button onclick="toggleStatsModal(false)" style="flex:1; background: var(--gold); color: #111;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exit Confirmation Modal -->
+    <div class="modal-backdrop" id="exit-modal" onclick="toggleExitModal(false)">
+        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:340px; text-align:center;">
+            <h2>Leave Match?</h2>
+            <p>Return to the main menu? Your current table session will end.</p>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+                <button onclick="toggleExitModal(false)" style="flex:1; background:rgba(255,255,255,0.12);">Stay</button>
+                <button onclick="exitToMenu()" style="flex:1; background:#ef4444; color:white;">Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="xing-flash-banner" id="xing-flash-banner">🔥 XING! 🔥</div>
+    <div class="toast-container" id="toast-container"></div>
+
 <script>
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playTone(freq, type, duration) {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
+    function playTone(freq, type, duration, vol = 0.12) {
+        if (isMuted) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         let osc = audioCtx.createOscillator();
         let gain = audioCtx.createGain();
-        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
         osc.stop(audioCtx.currentTime + duration);
     }
 
+    function showToast(text) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.innerText = text;
+        container.appendChild(t);
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateY(8px)';
+            t.style.transition = 'all 0.25s ease';
+            setTimeout(() => t.remove(), 260);
+        }, 2600);
+    }
+
+    function toggleRulesModal(show) {
+        const modal = document.getElementById('rules-modal');
+        if (modal) modal.style.display = show ? 'flex' : 'none';
+    }
+
+    function toggleExitModal(show) {
+        const modal = document.getElementById('exit-modal');
+        if (modal) modal.style.display = show ? 'flex' : 'none';
+    }
+
+    function exitToMenu() {
+        toggleExitModal(false);
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+        hostConnection = null;
+        clientConnections = [];
+        isSinglePlayer = false;
+        isHost = false;
+        gameState.started = false;
+        gameState.gameOver = false;
+        el('table-section-poker').style.display = 'none';
+        el('table-section-xing').style.display = 'none';
+        el('lobby-screen').style.display = 'none';
+        el('setup-screen').style.display = 'flex';
+        el('exit-btn').style.display = 'none';
+        el('chat-toggle-btn').style.display = 'none';
+        el('chat-drawer').style.display = 'none';
+        el('game-title').innerText = 'Dumb Cards';
+    }
+
+    // --- Lifetime Stats ---
+    let playerStats = { wins: 0, xings: 0, jackXings: 0, bestPot: 0 };
+    try {
+        const saved = localStorage.getItem('dumb_cards_stats_v1');
+        if (saved) playerStats = { ...playerStats, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function saveStats() {
+        try { localStorage.setItem('dumb_cards_stats_v1', JSON.stringify(playerStats)); } catch (e) {}
+    }
+    function toggleStatsModal(show) {
+        if (show) {
+            el('stat-wins').innerText = playerStats.wins;
+            el('stat-xings').innerText = playerStats.xings;
+            el('stat-jack-xings').innerText = playerStats.jackXings;
+            el('stat-best-pot').innerText = '$' + playerStats.bestPot;
+        }
+        el('stats-modal').style.display = show ? 'flex' : 'none';
+    }
+    function resetStats() {
+        playerStats = { wins: 0, xings: 0, jackXings: 0, bestPot: 0 };
+        saveStats();
+        toggleStatsModal(true);
+        showToast('Stats reset');
+    }
+
+    // --- Chat & Reactions ---
+    function toggleChatDrawer() {
+        const d = el('chat-drawer');
+        if (!d) return;
+        d.style.display = (d.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function appendChatLine(sender, text) {
+        const box = el('chat-messages');
+        if (!box) return;
+        const div = document.createElement('div');
+        div.className = 'chat-msg';
+        const strong = document.createElement('strong');
+        strong.style.color = 'var(--gold)';
+        strong.textContent = sender + ': ';
+        div.appendChild(strong);
+        div.appendChild(document.createTextNode(text));
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function showFloatingEmote(sender, emoji) {
+        const b = document.createElement('div');
+        b.className = 'floating-emote';
+        b.textContent = `${sender}: ${emoji}`;
+        document.body.appendChild(b);
+        setTimeout(() => b.remove(), 1850);
+    }
+
+    function sendReaction(emoji) {
+        showFloatingEmote(myName, emoji);
+        appendChatLine(myName, emoji);
+        if (isHost && !isSinglePlayer) {
+            clientConnections.forEach(c => c.send({ type: 'CHAT_MSG', sender: myName, text: emoji, isEmote: true }));
+        } else if (!isHost && hostConnection) {
+            hostConnection.send({ type: 'CHAT_MSG', sender: myName, text: emoji, isEmote: true });
+        } else if (isSinglePlayer && Math.random() < 0.45) {
+            const bots = gameState.players.filter(p => p.isBot);
+            if (bots.length > 0) {
+                const b = bots[Math.floor(Math.random() * bots.length)];
+                const replies = ['😎', '🔥', '😂', '👀', '💀', 'Nice one!'];
+                const pick = replies[Math.floor(Math.random() * replies.length)];
+                setTimeout(() => {
+                    appendChatLine(b.name, pick);
+                    if (pick.length <= 2) showFloatingEmote(b.name, pick);
+                }, 600);
+            }
+        }
+    }
+
+    function sendChatMessage() {
+        const input = el('chat-input');
+        if (!input) return;
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        appendChatLine(myName, text);
+        if (isHost && !isSinglePlayer) {
+            clientConnections.forEach(c => c.send({ type: 'CHAT_MSG', sender: myName, text: text, isEmote: false }));
+        } else if (!isHost && hostConnection) {
+            hostConnection.send({ type: 'CHAT_MSG', sender: myName, text: text, isEmote: false });
+        }
+    }
+
+    function copyRoomCode() {
+        if (!roomCode) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(roomCode).then(() => {
+                showToast(`Copied room code: ${roomCode}`);
+            }).catch(() => fallbackCopy(roomCode));
+        } else {
+            fallbackCopy(roomCode);
+        }
+    }
+
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(`Copied room code: ${text}`); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    function fireConfetti() {
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+        }
+    }
+
+    function flashXingBanner(text) {
+        const b = document.getElementById('xing-flash-banner');
+        if (!b) return;
+        b.innerText = text;
+        b.classList.add('show');
+        setTimeout(() => b.classList.remove('show'), 1400);
+    }
+
     let jazzPlaying = false;
-    let musicMode = 0; 
+    let musicMode = 0;
     let isMuted = false;
 
     function stopAllAudio() {
@@ -477,7 +1358,7 @@
         let peri = document.getElementById('Perifida');
         let hall = document.getElementById('The Hall');
         let waitingAudio = document.getElementById('audio-waiting');
-        
+
         if (casa) { casa.pause(); casa.currentTime = 0; }
         if (peri) { peri.pause(); peri.currentTime = 0; }
         if (hall) { hall.pause(); hall.currentTime = 0; }
@@ -487,7 +1368,7 @@
     function initJazzMusic() {
         if (jazzPlaying) return;
         jazzPlaying = true;
-        if(audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         if (!isMuted) {
             playActiveMusic();
         }
@@ -497,9 +1378,9 @@
         isMuted = !isMuted;
         let btn = document.getElementById('mute-btn');
         if (btn) btn.innerText = isMuted ? "Unmute" : "Mute";
-        
+
         if (isMuted) {
-            stopAllAudio(); 
+            stopAllAudio();
         } else {
             if (jazzPlaying) {
                 playActiveMusic();
@@ -513,10 +1394,9 @@
         if (musicMode === 1) btnText = "Casablanca";
         if (musicMode === 2) btnText = "Perifida";
         if (musicMode === 3) btnText = "The Hall";
-        
+
         let trackBtn = document.getElementById('track-btn');
         if (trackBtn) trackBtn.innerText = btnText;
-        else if (event && event.target) event.target.innerText = btnText;
 
         playActiveMusic();
     }
@@ -570,10 +1450,10 @@
     let chordIndex = 0;
 
     setInterval(() => {
-        if(audioCtx.state === 'suspended' || musicMode !== 0 || isMuted) return;
+        if (audioCtx.state === 'suspended' || musicMode !== 0 || isMuted) return;
         let currentProgression = jazzSongs[currentSongIndex];
         let chord = currentProgression[chordIndex];
-        
+
         chordIndex = (chordIndex + 1) % currentProgression.length;
         if (chordIndex === 0) {
             currentSongIndex = Math.floor(Math.random() * jazzSongs.length);
@@ -597,42 +1477,33 @@
     }, 2000);
 
     const sfx = {
-        flip: () => playTone(300, 'triangle', 0.1),
-        chip: () => { playTone(800, 'sine', 0.05); setTimeout(()=>playTone(1200, 'sine', 0.1), 30); },
-        fold: () => playTone(150, 'sawtooth', 0.3),
-        dice: () => { for(let i=0;i<5;i++) setTimeout(()=>playTone(300+Math.random()*500, 'square', 0.05), i*50); }
+        flip: () => playTone(320, 'triangle', 0.1, 0.12),
+        chip: () => { playTone(820, 'sine', 0.05, 0.12); setTimeout(() => playTone(1240, 'sine', 0.1, 0.12), 35); },
+        fold: () => playTone(150, 'sawtooth', 0.28, 0.09),
+        dice: () => { for (let i = 0; i < 5; i++) setTimeout(() => playTone(300 + Math.random() * 500, 'square', 0.05, 0.08), i * 50); },
+        capture: () => { playTone(523.25, 'triangle', 0.09, 0.14); setTimeout(() => playTone(659.25, 'triangle', 0.12, 0.14), 60); },
+        xing: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => setTimeout(() => playTone(f, 'triangle', 0.16, 0.16), idx * 65)); }
     };
 
     /* ============================================================
        GROQ API CONFIGURATION (used for "Hard" difficulty bots)
-       Paste your own Groq API key below to let Hard bots make their
-       decisions with an LLM. Get a free key at
-       https://console.groq.com/keys
-       If left as-is (or the request fails for any reason), Hard bots
-       automatically fall back to the same built-in heuristic logic
-       used by Medium bots, so the game still works without a key.
        ============================================================ */
     const GROQ_API_KEY = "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";
     const GROQ_MODEL = "llama-3.3-70b-versatile";
 
     /* ============================================================
        SHARED STATE & CONNECTION LAYER
-       One room code / one PeerJS namespace for both games. The host
-       picks the game on the setup screen; guests just join the code
-       and inherit whichever game the host chose.
        ============================================================ */
-
     let peer = null;
     let isHost = false;
     let myId = null;
     let myName = "Player 1";
     let roomCode = "";
     let currentTheme = "theme-green";
-    
+
     let hostConnection = null;
     let clientConnections = [];
 
-    // --- Singleplayer / bot state ---
     let isSinglePlayer = false;
     let botDifficulty = "medium";
     const BOT_NAME_POOL = ["Ace", "Rex", "Nova", "Diesel", "Sable", "Kiwi", "Bandit", "Otto", "Ziggy", "Luna", "Duke", "Nash"];
@@ -644,19 +1515,19 @@
     }
 
     let gameState = {
-        gameType: 'xing',      // 'xing' or 'poker'
+        gameType: 'xing',
         players: [],
         deck: [],
-        board: [],              // poker: community board
-        boardStack: [],         // xing: middle pickup stack
-        state: 0,                // poker: betting phase
-        pot: 0,                  // poker
-        currentHighestBet: 0,     // poker
+        board: [],
+        boardStack: [],
+        state: 0,
+        pot: 0,
+        currentHighestBet: 0,
         turnIndex: 0,
-        lastCapturePlayerId: null, // xing
+        lastCapturePlayerId: null,
         theme: "theme-green",
         message: "Game starting...",
-        gameOver: false,          // xing
+        gameOver: false,
         started: false
     };
 
@@ -676,7 +1547,9 @@
         currentTheme = themeName;
         document.body.className = themeName;
         gameState.theme = themeName;
-        if (isHost) broadcastLobby();
+        if (el('theme-selector') && el('theme-selector').value !== themeName) el('theme-selector').value = themeName;
+        if (el('quick-theme-select') && el('quick-theme-select').value !== themeName) el('quick-theme-select').value = themeName;
+        if (isHost && !isSinglePlayer) broadcastLobby();
     }
 
     function generateCode() {
@@ -691,12 +1564,11 @@
         el('table-section-poker').style.display = gameState.gameType === 'poker' ? 'flex' : 'none';
         el('table-section-xing').style.display = gameState.gameType === 'xing' ? 'flex' : 'none';
         el('game-title').innerText = gameLabel(gameState.gameType);
+        el('exit-btn').style.display = 'inline-block';
+        el('chat-toggle-btn').style.display = 'inline-block';
     }
 
     function createPlayerObj(id, name, isBot = false) {
-        // Each bot gets its own personality so bots of the same difficulty
-        // don't all play identically - aggression pushes toward raising/
-        // spending Jacks earlier, tightness pushes toward folding/caution.
         let personality = isBot ? { aggression: Math.random(), tightness: Math.random() } : {};
         if (gameState.gameType === 'poker') {
             return { id: id, name: name, bank: 130, cards: [], folded: false, currentBet: 0, hasActed: false, isOut: false, isBot: isBot, ...personality };
@@ -765,14 +1637,15 @@
     }
 
     function hostGame() {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         myName = el('player-name-input').value.trim() || "Host";
         gameState.gameType = el('game-type-select').value;
         roomCode = generateCode();
         isHost = true;
-        
+        isSinglePlayer = false;
+
         peer = new Peer('dumbcards-' + roomCode);
-        
+
         peer.on('open', (id) => {
             myId = id;
             el('setup-screen').style.display = 'none';
@@ -781,7 +1654,7 @@
             el('display-game-mode').innerText = gameLabel(gameState.gameType);
             el('host-theme-box').style.display = 'block';
             el('guest-waiting-text').style.display = 'none';
-            
+
             gameState.players.push(createPlayerObj(myId, myName));
             updateLobbyUI();
         });
@@ -792,15 +1665,11 @@
             conn.on('close', () => {
                 gameState.players = gameState.players.filter(p => p.id !== conn.peer);
 
-                // Keep turnIndex pointing at a valid player so the next
-                // move doesn't crash on an out-of-range array access.
                 if (gameState.turnIndex >= gameState.players.length) {
                     gameState.turnIndex = 0;
                 }
 
                 if (gameState.started) {
-                    // Game already in progress: sync the table right away
-                    // instead of leaving other clients on a stale player list.
                     broadcastGameState("A player disconnected.");
                 } else {
                     updateLobbyUI();
@@ -808,19 +1677,24 @@
                 }
             });
         });
+
+        peer.on('error', () => {
+            showToast("Connection error. Please try again.");
+        });
     }
 
     function joinGame() {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         myName = el('player-name-input').value.trim() || "Guest";
         roomCode = el('room-code-input').value.trim().toUpperCase();
-        
+
         if (!roomCode || roomCode.length !== 4) {
-            alert("Please enter a valid 4-letter room code.");
+            showToast("Please enter a valid 4-letter room code.");
             return;
         }
 
         isHost = false;
+        isSinglePlayer = false;
         peer = new Peer();
 
         peer.on('open', (id) => {
@@ -837,25 +1711,27 @@
             });
 
             hostConnection.on('error', () => {
-                alert("Could not connect to room. Check code.");
+                showToast("Could not connect to room. Check code.");
             });
 
             hostConnection.on('data', (data) => handleClientIncomingData(data));
+        });
+
+        peer.on('error', () => {
+            showToast("Could not connect to room. Check code.");
         });
     }
 
     function updateLobbyUI() {
         let listHtml = '';
         gameState.players.forEach(p => {
-            listHtml += `<li style="padding: 4px 0;">👤 ${p.name}</li>`;
+            listHtml += `<li style="padding: 5px 0;">👤 ${p.name}</li>`;
         });
         el('lobby-player-list').innerHTML = listHtml;
         el('display-game-mode').innerText = gameLabel(gameState.gameType);
         if (isHost) {
             let startBtn = el('host-start-btn');
             startBtn.style.display = 'inline-block';
-            // Require at least 2 players - the host alone counts as 1,
-            // so "< 1" let the host start a "multiplayer" game solo.
             startBtn.disabled = gameState.players.length < 2;
         }
     }
@@ -878,6 +1754,10 @@
             }
         } else if (data.type === 'CLOSE_DICE_REQUEST') {
             hostCloseDice();
+        } else if (data.type === 'CHAT_MSG') {
+            appendChatLine(data.sender, data.text);
+            if (data.isEmote) showFloatingEmote(data.sender, data.text);
+            clientConnections.forEach(c => { if (c.peer !== conn.peer) c.send(data); });
         }
     }
 
@@ -903,6 +1783,9 @@
             displayDiceResult(data.rolls, data.resultText);
         } else if (data.type === 'CLOSE_DICE') {
             el('dice-overlay').style.display = 'none';
+        } else if (data.type === 'CHAT_MSG') {
+            appendChatLine(data.sender, data.text);
+            if (data.isEmote) showFloatingEmote(data.sender, data.text);
         } else if (data.type === 'REFRESH') {
             location.reload();
         }
@@ -941,7 +1824,6 @@
     /* ============================================================
        BOT AI (singleplayer mode)
        ============================================================ */
-
     function maybeTriggerBotTurn() {
         if (!isSinglePlayer || !isHost) return;
 
@@ -981,7 +1863,7 @@
     }
 
     function botHandStrength(p) {
-        let visibleCount = gameState.state; // 0, 3, 4, or 5
+        let visibleCount = gameState.state;
         let visibleBoard = gameState.board.slice(0, visibleCount);
         let matches = 0, highestMatchRank = -1;
         p.cards.forEach(c => {
@@ -997,11 +1879,9 @@
         return matches * 30 + (holePair ? 25 : 0) + maxHoleRank * 2;
     }
 
-    // EASY: genuinely weak and beatable. Folds to real pressure fairly often
-    // and rarely raises - not an unkillable calling-station.
     function decideEasyPokerAction(p) {
         let callAmount = gameState.currentHighestBet - p.currentBet;
-        if (callAmount > p.bank) return { action: 'fold' }; // can't cover it, no loans left
+        if (callAmount > p.bank) return { action: 'fold' };
 
         let r = Math.random();
         if (callAmount > 0) {
@@ -1019,22 +1899,17 @@
         return { action: 'call' };
     }
 
-    // MEDIUM: reads hand strength like before, but each bot has its own
-    // aggression/tightness personality plus per-decision noise, and will
-    // occasionally bluff or slow-play - so it's no longer a fixed formula
-    // that always does the same thing with the same hand.
     function decidePokerBotAction(p) {
         let callAmount = gameState.currentHighestBet - p.currentBet;
         let aggression = p.aggression != null ? p.aggression : 0.5;
         let tightness = p.tightness != null ? p.tightness : 0.5;
 
-        if (callAmount > p.bank) return { action: 'fold' }; // can't cover it, no loans left
+        if (callAmount > p.bank) return { action: 'fold' };
 
-        let strength = botHandStrength(p) + (Math.random() - 0.5) * 30; // +/-15 noise
-        let foldThreshold = 8 + tightness * 22;      // ~8-30
-        let raiseThreshold = 38 + (1 - aggression) * 30; // ~38-68
+        let strength = botHandStrength(p) + (Math.random() - 0.5) * 30;
+        let foldThreshold = 8 + tightness * 22;
+        let raiseThreshold = 38 + (1 - aggression) * 30;
 
-        // Rare bluff: raise anyway despite a weak-looking hand
         if (strength < foldThreshold && Math.random() < 0.10 + aggression * 0.10) {
             let target = pickRaiseTarget(p);
             if (target) return { action: 'raise', amount: target };
@@ -1049,19 +1924,15 @@
         return { action: 'call' };
     }
 
-    // HARD fallback (used when no Groq key is set, or the API call fails):
-    // reasons about pot odds instead of fixed strength cutoffs, so it plays
-    // meaningfully differently from Medium rather than collapsing into it.
     function decideHardPokerFallback(p) {
         let callAmount = gameState.currentHighestBet - p.currentBet;
-        if (callAmount > p.bank) return { action: 'fold' }; // can't cover it, no loans left
+        if (callAmount > p.bank) return { action: 'fold' };
 
         let strength = botHandStrength(p);
         let winProb = Math.min(0.95, Math.max(0.05, strength / 110));
         let potOdds = callAmount > 0 ? callAmount / (gameState.pot + callAmount) : 0;
 
         if (callAmount > 0 && winProb < potOdds - 0.05) {
-            // Cheap, low-risk bluff when the price to stay in is small relative to bank
             if (callAmount < p.bank * 0.12 && Math.random() < 0.15) {
                 let target = pickRaiseTarget(p);
                 if (target) return { action: 'raise', amount: target };
@@ -1122,7 +1993,6 @@
         else if (botDifficulty === 'easy') decision = decideEasyPokerAction(p);
         else decision = decidePokerBotAction(p);
 
-        // Re-check the turn is still valid after any await (state may have changed)
         current = gameState.players[gameState.turnIndex];
         if (!current || current.id !== p.id || current.folded) return;
 
@@ -1142,31 +2012,23 @@
         let topCard = gameState.boardStack.length > 0 ? gameState.boardStack[gameState.boardStack.length - 1] : null;
         if (!topCard) return -1;
 
-        // Prefer a direct value match over spending a Jack.
         let matchIdx = p.cards.findIndex(c => c.value === topCard.value && c.value !== 'J');
         if (matchIdx !== -1) return matchIdx;
 
         let jackIdx = p.cards.findIndex(c => c.value === 'J');
         if (jackIdx !== -1) {
-            // More aggressive bots are willing to spend a Jack on a smaller pile;
-            // cautious ones hold out for a bigger sweep (or a Jack-on-Jack xing).
             let pileThreshold = aggression > 0.66 ? 1 : (aggression > 0.33 ? 2 : 3);
             if (gameState.boardStack.length >= pileThreshold || topCard.value === 'J') return jackIdx;
         }
         return -1;
     }
 
-    // EASY: mostly plays randomly and only sometimes takes an obvious capture,
-    // so it wastes Jacks and misses sweeps - genuinely weak, not just unpredictable.
     function decideEasyXingCardIndex(p) {
         let captureIdx = xingBestCaptureIndex(p, 1);
         if (captureIdx !== -1 && Math.random() < 0.35) return captureIdx;
         return Math.floor(Math.random() * p.cards.length);
     }
 
-    // MEDIUM: reliably takes good captures, but personality affects Jack timing
-    // and the discard choice is picked from a couple of similar options instead
-    // of always the single lowest card, so it isn't 100% deterministic.
     function decideMediumXingCardIndex(p) {
         let aggression = p.aggression != null ? p.aggression : 0.5;
         let idx = xingBestCaptureIndex(p, aggression);
@@ -1185,9 +2047,6 @@
         return decideMediumXingCardIndex(p);
     }
 
-    // HARD fallback: counts how many copies of each value are already visible
-    // on the pile, so when it can't capture it discards defensively - the value
-    // least likely to still be dangerous - rather than just the lowest rank.
     function decideHardXingFallback(p) {
         let topCard = gameState.boardStack.length > 0 ? gameState.boardStack[gameState.boardStack.length - 1] : null;
 
@@ -1206,7 +2065,7 @@
         let pool = nonJack.length > 0 ? nonJack : p.cards.map((c, i) => ({ c, i }));
         pool.sort((a, b) => {
             let seenDiff = (seenCount[b.c.value] || 0) - (seenCount[a.c.value] || 0);
-            if (seenDiff !== 0) return seenDiff; // discard the value already most exposed on the pile
+            if (seenDiff !== 0) return seenDiff;
             return getRank(a.c.value) - getRank(b.c.value);
         });
         return pool[0].i;
@@ -1253,7 +2112,6 @@
         if (botDifficulty === 'hard') idx = await decideHardXingCardIndex(p);
         else idx = decideXingBotCardIndex(p, botDifficulty);
 
-        // Re-check the turn is still valid after any await
         current = gameState.players[gameState.turnIndex];
         if (!current || current.id !== p.id || current.cards.length === 0) return;
         if (idx < 0 || idx >= current.cards.length) idx = 0;
@@ -1272,7 +2130,6 @@
     /* ============================================================
        DUMB CARDS (POKER) GAME LOGIC
        ============================================================ */
-
     function pokerBuildDeck() {
         let deck = [];
         for (let suit of suits) {
@@ -1280,8 +2137,6 @@
                 deck.push({ suit, value, rank: getRank(value), color: (suit === '♥' || suit === '♦') ? 'red' : 'black' });
             }
         }
-        // Fisher-Yates shuffle: sort(() => Math.random() - 0.5) is biased
-        // and doesn't produce a uniformly random ordering.
         for (let i = deck.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -1291,7 +2146,7 @@
 
     function hostNextRound() {
         if (!isHost) return;
-        
+
         let requiredCards = gameState.players.length * 2 + 5;
         if (!gameState.deck || gameState.deck.length < requiredCards) {
             msg("Deck finished! Refreshing game for everyone...");
@@ -1300,9 +2155,6 @@
             return;
         }
 
-        // Players who went broke sit out for the rest of this deck instead of
-        // being dealt back in - once the deck runs out the game refreshes and
-        // everyone starts even again.
         let solventPlayers = gameState.players.filter(p => !p.isOut);
         if (solventPlayers.length < 2) {
             msg("Not enough players left with money! Refreshing game...");
@@ -1347,7 +2199,6 @@
         } else if (action === 'call') {
             let callAmount = gameState.currentHighestBet - p.currentBet;
             if (callAmount > p.bank) {
-                // No loans anymore - can't cover it, so it's a forced fold.
                 sfx.fold();
                 p.folded = true;
                 p.hasActed = true;
@@ -1371,8 +2222,6 @@
             let maxAffordable = p.bank + p.currentBet;
 
             if (targetBet > maxAffordable) {
-                // Can't afford the raise - fall back to a call if that's still
-                // affordable, otherwise it's a forced fold. No more loans.
                 if (maxAffordable >= gameState.currentHighestBet) {
                     let callAmount = gameState.currentHighestBet - p.currentBet;
                     p.bank -= callAmount;
@@ -1394,11 +2243,11 @@
 
             let cost = targetBet - p.currentBet;
             if (cost < 0) cost = 0;
-            
+
             p.bank -= cost;
             p.currentBet = targetBet;
             gameState.pot += cost;
-            
+
             if (targetBet > gameState.currentHighestBet) {
                 gameState.currentHighestBet = targetBet;
                 gameState.players.forEach(other => {
@@ -1412,8 +2261,6 @@
             msg(`${p.name} raised to $${targetBet}!`);
         }
 
-        // No more loans: once a player's bank hits zero, they're out of
-        // action for the rest of this deck.
         if (p.bank <= 0) {
             p.bank = 0;
             p.isOut = true;
@@ -1426,6 +2273,12 @@
         let activePlayers = gameState.players.filter(p => !p.folded);
         if (activePlayers.length === 1) {
             activePlayers[0].bank += gameState.pot;
+            if (activePlayers[0].id === myId) {
+                playerStats.wins++;
+                if (gameState.pot > playerStats.bestPot) playerStats.bestPot = gameState.pot;
+                saveStats();
+            }
+            fireConfetti();
             endGameHost(`${activePlayers[0].name} wins! Everyone else folded.`);
             return;
         }
@@ -1507,6 +2360,12 @@
 
         if (matchTies.length === 1) {
             matchTies[0].bank += gameState.pot;
+            if (matchTies[0].id === myId) {
+                playerStats.wins++;
+                if (gameState.pot > playerStats.bestPot) playerStats.bestPot = gameState.pot;
+                saveStats();
+            }
+            fireConfetti();
             endGameHost(`${matchTies[0].name} wins with card superiority!`);
             return;
         }
@@ -1539,7 +2398,7 @@
 
     function pokerRenderClientTable() {
         el('pot-amount').innerText = gameState.pot;
-        
+
         let me = gameState.players.find(p => p.id === myId);
         if (me) {
             el('local-balance').innerText = `Balance: $${me.bank}`;
@@ -1550,9 +2409,9 @@
             let classes = "player-badge";
             if (p.folded) classes += " folded";
             else if (i === gameState.turnIndex && gameState.state < 6) classes += " active";
-            
+
             let betText = p.currentBet > 0 ? `Bet: $${p.currentBet}` : (p.isOut ? 'Out of Money' : (p.folded ? 'Folded' : 'Waiting'));
-            
+
             let miniCardsHtml = '';
             if (p.id !== myId) {
                 if (p.folded) {
@@ -1577,29 +2436,50 @@
         el('player-tracker-poker').innerHTML = trackerHtml;
 
         let b1 = '', b2 = '';
-        for(let i=0; i<5; i++) {
+        for (let i = 0; i < 5; i++) {
             let cardHTML = i < gameState.state ? createCardHTML(gameState.board[i]) : createCardHTML(gameState.board[i], true);
-            if(i < 3) b1 += cardHTML;
+            if (i < 3) b1 += cardHTML;
             else b2 += cardHTML;
         }
         el('board-group-1').innerHTML = b1;
         el('board-group-2').innerHTML = b2;
 
+        const hintPill = el('poker-hint-pill');
         if (me && me.cards.length === 2) {
             el('local-hand-poker').innerHTML = createCardHTML(me.cards[0]) + createCardHTML(me.cards[1]);
+            if (hintPill) {
+                const visibleBoard = gameState.board.slice(0, gameState.state);
+                let matchCount = 0;
+                me.cards.forEach(c => visibleBoard.forEach(bc => { if (c.value === bc.value) matchCount++; }));
+                hintPill.style.display = 'inline-block';
+                hintPill.innerText = matchCount > 0 ? `Board Matches: ${matchCount}` : `High Card: ${values[Math.max(me.cards[0].rank, me.cards[1].rank)]}`;
+            }
+        } else if (me && me.cards.length === 0) {
+            el('local-hand-poker').innerHTML = `<span style="font-size:13px; color: var(--text-muted);">Sitting out this hand</span>`;
+            if (hintPill) hintPill.style.display = 'none';
         }
 
         let myTurn = gameState.players[gameState.turnIndex]?.id === myId && gameState.state < 6;
         let actionControls = el('action-controls');
         let statusLabel = el('turn-status-label-poker');
-        
+        let localArea = el('local-area-poker');
+
         if (myTurn) {
             actionControls.style.display = 'flex';
+            localArea.classList.add('my-turn');
             statusLabel.innerText = "Your Turn to Act!";
             let callAmount = gameState.currentHighestBet - me.currentBet;
             el('btn-call').innerText = callAmount === 0 ? "Pass (Check)" : `Match ($${callAmount})`;
+
+            const chipBtns = el('action-rack').querySelectorAll('button');
+            chipBtns.forEach((btn, idx) => {
+                const amt = CHIP_VALUES[idx];
+                const canAfford = amt <= (me.bank + me.currentBet) && amt > gameState.currentHighestBet;
+                btn.disabled = !canAfford;
+            });
         } else {
             actionControls.style.display = 'none';
+            localArea.classList.remove('my-turn');
             statusLabel.innerText = "Your Pocket Cards";
         }
 
@@ -1610,10 +2490,16 @@
         }
     }
 
-    function createCardHTML(card, hidden = false) {
+    function createCardHTML(card, hidden = false, extraClass = '', badgeText = '') {
         if (!card) return '';
-        if (hidden) return `<div class="card hidden"><span></span></div>`;
-        return `<div class="card ${card.color}"><span class="corner-index">${card.value}</span><span>${card.value}<br>${card.suit}</span></div>`;
+        if (hidden) return `<div class="card hidden ${extraClass}"><span></span></div>`;
+        const badgeHtml = badgeText ? `<div class="capture-tag">${badgeText}</div>` : '';
+        return `<div class="card ${card.color} ${extraClass}">
+            ${badgeHtml}
+            <span class="corner-index">${card.value}</span>
+            <span class="center-pip">${card.value}<br>${card.suit}</span>
+            <span class="corner-index-bottom">${card.value}</span>
+        </div>`;
     }
 
     function triggerDiceOverlay(tiedPlayers) {
@@ -1642,12 +2528,12 @@
         if (!isHost) return;
         sfx.dice();
         el('btn-roll').style.display = 'none';
-        
+
         let rolls = {};
         let usedRolls = new Set();
         let highest = 0;
         let winners = [];
-        
+
         window.currentTiedPlayers.forEach(p => {
             let roll;
             do {
@@ -1660,6 +2546,12 @@
         });
 
         winners[0].bank += gameState.pot;
+        if (winners[0].id === myId) {
+            playerStats.wins++;
+            if (gameState.pot > playerStats.bestPot) playerStats.bestPot = gameState.pot;
+            saveStats();
+        }
+        fireConfetti();
         let resultText = `${winners[0].name} rolls a ${rolls[winners[0].id]} and takes the pot!`;
 
         clientConnections.forEach(conn => {
@@ -1699,7 +2591,6 @@
     /* ============================================================
        XING GAME LOGIC
        ============================================================ */
-
     function xingBuildDeck() {
         let deck = [];
         for (let suit of suits) {
@@ -1707,8 +2598,6 @@
                 deck.push({ suit, value, color: (suit === '♥' || suit === '♦') ? 'red' : 'black' });
             }
         }
-        // Fisher-Yates shuffle: sort(() => Math.random() - 0.5) is biased
-        // and doesn't produce a uniformly random ordering.
         for (let i = deck.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -1720,19 +2609,33 @@
         if (!isHost) return;
         gameState.deck = xingBuildDeck();
         gameState.boardStack = [];
-        
-        // Place 4 initial cards on the middle stack
+        gameState.lastCapturePlayerId = null;
+
         for (let i = 0; i < 4; i++) {
             if (gameState.deck.length > 0) gameState.boardStack.push(gameState.deck.pop());
         }
 
+        sfx.flip();
         hostDealCardsToPlayers();
+    }
+
+    function hostPlayAgainXing() {
+        if (!isHost) return;
+        gameState.players.forEach(p => {
+            p.score = 0;
+            p.collectedCards = 0;
+            p.xings = 0;
+            p.jackXings = 0;
+            p.cards = [];
+        });
+        gameState.gameOver = false;
+        gameState.turnIndex = 0;
+        hostStartNewDeck();
     }
 
     function hostDealCardsToPlayers() {
         if (!isHost) return;
 
-        // If deck is empty and players are out of cards, tally round scoring
         if (gameState.deck.length === 0) {
             let allEmpty = gameState.players.every(p => p.cards.length === 0);
             if (allEmpty) {
@@ -1741,7 +2644,6 @@
             }
         }
 
-        // Deal 4 cards to each player if their hands are empty
         let needsCards = gameState.players.every(p => p.cards.length === 0);
         if (needsCards && gameState.deck.length > 0) {
             gameState.players.forEach(p => {
@@ -1750,6 +2652,7 @@
                     if (gameState.deck.length > 0) p.cards.push(gameState.deck.pop());
                 }
             });
+            sfx.flip();
         }
 
         broadcastGameState("Turn active. Make your move!");
@@ -1772,20 +2675,15 @@
 
             if (isMatch || isJack) {
                 isCapture = true;
-                
-                // Rules check for Xings
+
                 if (gameState.boardStack.length === 1) {
                     if (isMatch && isJack) {
-                        isJackXing = true; // Bottom card is a Jack, and player matched it with a Jack
+                        isJackXing = true;
                     } else if (isMatch && !isJack) {
-                        isXing = true; // Single card down and regular value match
+                        isXing = true;
                     }
-                    // If 1 card down and played a Jack (non-match), it is a standard pickup, NOT a Xing.
                 }
             }
-        } else {
-            // If no cards are down on the board stack, drop the card normally
-            // (Handled below by simply pushing to boardStack)
         }
 
         let actionMsg = `${p.name} dropped ${playedCard.value}${playedCard.suit}.`;
@@ -1798,23 +2696,31 @@
 
             if (isJackXing) {
                 p.jackXings++;
+                if (p.id === myId) { playerStats.jackXings++; saveStats(); }
+                sfx.xing();
+                fireConfetti();
+                flashXingBanner("🌟 JACK XING! +30 🌟");
                 actionMsg = `🌟 JACK XING! 🌟 ${p.name} sweeps! (+30pts)`;
             } else if (isXing) {
                 p.xings++;
+                if (p.id === myId) { playerStats.xings++; saveStats(); }
+                sfx.xing();
+                fireConfetti();
+                flashXingBanner("🔥 XING! +10 🔥");
                 actionMsg = `🔥 XING! 🔥 ${p.name} sweeps! (+10pts)`;
             } else {
+                sfx.capture();
                 actionMsg = `${p.name} collected ${collectedCount} cards.`;
             }
 
             gameState.boardStack = [];
         } else {
+            sfx.flip();
             gameState.boardStack.push(playedCard);
         }
 
-        // Next player turn
         gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
 
-        // Check if hand dealing / round progression is needed
         let allHandsEmpty = gameState.players.every(player => player.cards.length === 0);
         if (allHandsEmpty) {
             if (gameState.deck.length > 0) {
@@ -1828,37 +2734,35 @@
     }
 
     function endRoundScoring() {
-        // Any remaining board cards go to the last player who captured cards
         if (gameState.boardStack.length > 0 && gameState.lastCapturePlayerId) {
             let luckyP = gameState.players.find(p => p.id === gameState.lastCapturePlayerId);
             if (luckyP) luckyP.collectedCards += gameState.boardStack.length;
             gameState.boardStack = [];
         }
 
-        // Determine who collected the most cards
         let maxCards = 0;
         gameState.players.forEach(p => {
             if (p.collectedCards > maxCards) maxCards = p.collectedCards;
         });
 
-        // Tally points
         gameState.players.forEach(p => {
             let roundPts = 0;
             roundPts += p.xings * 10;
             roundPts += p.jackXings * 30;
-            if (p.collectedCards === maxCards && maxCards > 0) roundPts += 5; // 5 points for most cards
+            if (p.collectedCards === maxCards && maxCards > 0) roundPts += 5;
             p.score += roundPts;
 
-            // Reset deck-specific counters
             p.collectedCards = 0;
             p.xings = 0;
             p.jackXings = 0;
         });
 
-        // Check if someone reached 50 points
         let winner = gameState.players.find(p => p.score >= 50);
         if (winner) {
             gameState.gameOver = true;
+            if (winner.id === myId) { playerStats.wins++; saveStats(); }
+            fireConfetti();
+            flashXingBanner(`🏆 ${winner.name} WINS! 🏆`);
             broadcastGameState(`🏆 ${winner.name} WINS THE GAME WITH ${winner.score} POINTS! 🏆`);
         } else {
             broadcastGameState("Deck completed! Scores updated. Host can deal the next deck.");
@@ -1881,58 +2785,95 @@
     function xingRenderClientTable() {
         let me = gameState.players.find(p => p.id === myId);
 
-        // Render player track badges
         let trackerHtml = '';
         gameState.players.forEach((p, i) => {
             let classes = "player-badge";
             if (i === gameState.turnIndex && !gameState.gameOver) classes += " active";
-            
+
             trackerHtml += `<div class="${classes}">
                 <div class="p-name">${p.name}</div>
                 <div class="p-stats">Score: ${p.score}</div>
-                <div style="font-size: 11px; color: #ddd;">Cards Hand: ${p.cards.length}</div>
+                <div class="p-sub" style="font-size: 11px; color: #ddd;">Hand: ${p.cards.length} | Won: ${p.collectedCards}</div>
             </div>`;
         });
         el('player-tracker-xing').innerHTML = trackerHtml;
 
-        // Render middle stack layout: only top card fully visible, up to 3 cards beneath showing a small piece on the left
+        if (el('xing-pile-count')) el('xing-pile-count').innerText = `Pile: ${gameState.boardStack.length}`;
+        if (el('xing-deck-count')) el('xing-deck-count').innerText = `Deck: ${gameState.deck.length}`;
+
         let stackHTML = '';
         let visibleCards = gameState.boardStack.slice(-4);
-        
-        visibleCards.forEach((c, idx) => {
-            let leftOffset = idx * 25; // Shifts preceding cards slightly left so only a small piece shows value
-            let isTop = (idx === visibleCards.length - 1);
-            let displayStyle = isTop ? `left: ${leftOffset}px; z-index: ${idx};` : `left: ${leftOffset}px; z-index: ${idx}; filter: brightness(0.85);`;
-            
-            stackHTML += `<div class="card ${c.color} stack-card" style="${displayStyle}">
-                <span class="corner-index">${c.value}</span>
-                <span>${c.value}<br>${c.suit}</span>
-            </div>`;
-        });
-        el('middle-stack').innerHTML = stackHTML;
+        const stackEl = el('middle-stack');
+        const isMobile = window.innerWidth <= 640;
+        const cardW = isMobile ? 58 : 75;
+        const step = isMobile ? 20 : 25;
 
-        // Render local user hand
+        if (visibleCards.length === 0) {
+            stackEl.style.width = cardW + 'px';
+            stackHTML = `<div style="width:${cardW}px;height:${isMobile ? 88 : 110}px;border:2px dashed rgba(255,255,255,0.22);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);font-weight:700;">EMPTY</div>`;
+        } else {
+            stackEl.style.width = (cardW + (visibleCards.length - 1) * step) + 'px';
+            visibleCards.forEach((c, idx) => {
+                let leftOffset = idx * step;
+                let isTop = (idx === visibleCards.length - 1);
+                let displayStyle = isTop ? `left: ${leftOffset}px; z-index: ${idx};` : `left: ${leftOffset}px; z-index: ${idx}; filter: brightness(0.84);`;
+
+                stackHTML += `<div class="card ${c.color} stack-card" style="${displayStyle}">
+                    <span class="corner-index">${c.value}</span>
+                    <span class="center-pip">${c.value}<br>${c.suit}</span>
+                    <span class="corner-index-bottom">${c.value}</span>
+                </div>`;
+            });
+        }
+        stackEl.innerHTML = stackHTML;
+
+        let myTurn = gameState.players[gameState.turnIndex]?.id === myId && !gameState.gameOver;
+        let localArea = el('local-area-xing');
+        if (myTurn) localArea.classList.add('my-turn');
+        else localArea.classList.remove('my-turn');
+
+        const topCard = gameState.boardStack.length > 0 ? gameState.boardStack[gameState.boardStack.length - 1] : null;
+
         if (me) {
             let handHTML = '';
             me.cards.forEach((c, i) => {
-                let isMyTurn = (gameState.players[gameState.turnIndex]?.id === myId && !gameState.gameOver);
-                let clickAttr = isMyTurn ? `onclick="xingSendAction('playCard', ${i})"` : '';
-                handHTML += `<div class="card ${c.color} hand-card" ${clickAttr}>
+                let clickAttr = myTurn ? `onclick="xingSendAction('playCard', ${i})"` : '';
+                let playableCls = myTurn ? 'playable' : '';
+                let badge = '';
+                let captureCls = '';
+                if (myTurn && topCard) {
+                    if (c.value === topCard.value && gameState.boardStack.length === 1) {
+                        badge = c.value === 'J' ? 'JACK XING!' : 'XING!';
+                        captureCls = 'can-capture';
+                    } else if (c.value === topCard.value || c.value === 'J') {
+                        badge = 'CAPTURE';
+                        captureCls = 'can-capture';
+                    }
+                }
+                handHTML += `<div class="card ${c.color} hand-card ${playableCls} ${captureCls}" ${clickAttr}>
+                    ${badge ? `<div class="capture-tag">${badge}</div>` : ''}
                     <span class="corner-index">${c.value}</span>
-                    <span>${c.value}<br>${c.suit}</span>
+                    <span class="center-pip">${c.value}<br>${c.suit}</span>
+                    <span class="corner-index-bottom">${c.value}</span>
                 </div>`;
             });
             el('local-hand-xing').innerHTML = handHTML;
         }
 
-        // Turn status & deal controls
-        let myTurn = gameState.players[gameState.turnIndex]?.id === myId && !gameState.gameOver;
-        el('turn-status-label-xing').innerText = myTurn ? "Your Turn - Drop a Card" : "Waiting for other player...";
+        el('turn-status-label-xing').innerText = gameState.gameOver
+            ? "Match Complete!"
+            : (myTurn ? "Your Turn - Drop a Card" : "Waiting for other player...");
 
         if (isHost && gameState.deck.length === 0 && gameState.players.every(p => p.cards.length === 0) && !gameState.gameOver) {
             el('btn-deal-xing').style.display = 'block';
         } else {
             el('btn-deal-xing').style.display = 'none';
+        }
+
+        if (isHost && gameState.gameOver) {
+            el('btn-play-again-xing').style.display = 'block';
+        } else {
+            el('btn-play-again-xing').style.display = 'none';
         }
     }
 </script>
